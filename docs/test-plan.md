@@ -2,7 +2,17 @@
 
 This plan explains how I will test the new way shoppers find products on the Toolshop, so I can give the product owner a ship, hold or ship-with-known-risks recommendation on Friday.
 
-**Status:** draft, 9 December 2026. Assumptions are checked against the product owner's answers on 10 December.
+**Status:** updated 10 December 2026 with the product owner's answers.
+
+**What changed after the product owner's answers:**
+
+- 5 assumptions are now settled by the product owner (A1, A2, A3, A6, A11), and their scenarios use the answers as their source.
+- 4 answers covered things I hadn't asked about: spaces around the search word, special characters, sort covering all results, and filters combining. They are now A14 to A17.
+- 3 answers said "not decided": products with the same price, mobile and accessibility, and a maximum search length. I kept or added an assumption for each (A9, A18, A19).
+- A2 is stricter: an empty search must show the full catalogue, so prompting the shopper no longer passes S14.
+- New scenarios: S17 (spaces around the search word) and S18 (a very long search).
+- Risks: "search misses products that match" moved to the top, because I confirmed it (DEF-001 in `docs/defects.md`). I added two risks from possible defects: an empty search and spaces around the word.
+- 6 of my unclear points were not answered (A4, A5, A7, A8, A10, A13), so they stay as assumptions. The biggest is A4, parent categories.
 
 ## 1. Scope
 
@@ -41,41 +51,49 @@ The features and behaviours I will test:
 | Sorting by CO₂ rating | Not in the product owner's requirements |
 | Brand and rental filters | Not in the brief |
 | Load testing, meaning many shoppers at once | I can't load-test a shared live site responsibly. I only time single searches |
-| Browsers other than Chromium, and mobile layouts | Not enough time in three days. Named as a risk in the recommendation |
-| A full accessibility audit | A separate kind of testing with its own tools. Anything obvious is noted |
+| Browsers other than Chromium, and mobile layouts | Not enough time in three days, and the product owner says mobile is not decided for this release (A18). Named as a risk in the recommendation |
+| A full accessibility audit | A separate kind of testing with its own tools, and the product owner says accessibility is not decided for this release (A18). Anything obvious is noted |
 | Security testing beyond special characters | Not in the brief, and not appropriate against a shared live site |
 
 ## 3. Assumptions
 
-Until the product owner answers, I test against these:
+The product owner answered on 10 December. Where they answered, the answer is the source. Where they didn't answer, or said "not decided", I keep an assumption.
 
-| ID | Unclear point | My assumption |
-| --- | --- | --- |
-| A1 | How search matches | Search matches part of a name and ignores case |
-| A2 | What an empty search does | It shows all products or prompts the shopper. Showing nothing is a defect |
-| A3 | What a no-match search shows | A clear no-results message |
-| A4 | Whether a parent category includes its sub-categories | It does |
-| A5 | Whether more than one category can be picked | It can |
-| A6 | Whether the price range includes its edges | Both the minimum and the maximum are included |
-| A7 | What happens when the minimum is above the maximum | A message appears, not a silent empty page |
-| A8 | Whether prices include tax | Prices are filtered exactly as displayed |
-| A9 | The order of products with the same price | Any order is acceptable |
-| A10 | Whether sort and filters survive a change | They stay in place when another filter or the search changes |
-| A11 | What "quick" means | Results appear within 2 seconds of the shopper's action |
-| A12 | What "easy to understand" means | A result count, visible active filters and a clear no-results message |
-| A13 | Whether the live site matches the release | It does. My recommendation depends on this |
+| ID | Unclear point | Answer or assumption | Source |
+| --- | --- | --- | --- |
+| A1 | How search matches | Search matches anywhere in the name, and capital letters don't matter | Product owner's answers |
+| A2 | What an empty search does | It shows the full catalogue | Product owner's answers |
+| A3 | What a no-match search shows | A clear message, never a blank page | Product owner's answers |
+| A4 | Whether a parent category includes its sub-categories | It does | My assumption, not answered |
+| A5 | Whether more than one category can be picked | It can | My assumption, not answered |
+| A6 | Whether the price range includes its edges | Both ends are included | Product owner's answers |
+| A7 | What happens when the minimum is above the maximum | A message appears, not a silent empty page | My assumption, not answered |
+| A8 | Whether prices include tax | Prices are filtered exactly as displayed | My assumption, not answered |
+| A9 | The order of products with the same price | Any order is acceptable, as long as the products around them are in order | My assumption. The product owner says not decided |
+| A10 | Whether sort and filters survive a change | They stay in place when another filter or the search changes | My assumption, not answered |
+| A11 | What "quick" means | Within about 2 seconds under normal conditions | Product owner's answers |
+| A12 | What "easy to understand" means | A result count, visible active filters and a clear no-results message | My assumption. Only the no-results message is answered (A3) |
+| A13 | Whether the live site matches the release | It does. My recommendation depends on this | My assumption, not answered |
+| A14 | Spaces at the start or end of a search | They are ignored | Product owner's answers. I didn't think to ask this |
+| A15 | Special characters in a search | They are treated as plain text and must never break the page | Product owner's answers |
+| A16 | Whether sort covers all results or only the visible page | All results | Product owner's answers |
+| A17 | Whether search, category and price filters combine | Yes, they all apply together | Product owner's answers |
+| A18 | Mobile and accessibility | Out of scope for this release | My assumption. The product owner says not decided |
+| A19 | A maximum search length | There is no maximum, and a very long search must not break the page | My assumption. The product owner says not decided |
 
 ## 4. Risks
 
-Riskiest first.
+Riskiest first. Updated on 10 December: the first row moved up from fifth after I confirmed it, and the rows for an empty search and for spaces are new.
 
 | Risk | Likelihood | Impact | Why | A test idea |
 | --- | --- | --- | --- | --- |
+| Search misses products that match | High (confirmed, DEF-001) | High | The site's search for "hammer" misses "Sledgehammer". A product that can't be found can't be bought | S1, S2, S7 |
 | Search combined with a price filter or sort returns the wrong products | Medium | High | `/products/search` ignores `sort` and `between`. If any screen uses it, shoppers see products outside their budget or in the wrong order | S7, S8 |
 | A parent category leaves out its sub-categories' products | High | Medium | Seen in the API: Hand Tools returns 1 product while its sub-category Pliers alone has 5 | S4 |
 | The price filter wrongly includes or excludes products at the exact edges | Medium | High | Shoppers miss products they can afford, or see ones they can't | S5 |
 | Sort only sorts the page on screen | Low | High | The cheapest product could be on page 3 and never seen | S6 |
-| Search misses products that match | Low | High | A product that can't be found can't be bought | S1, S2 |
+| An empty search shows nothing instead of the full catalogue | Medium (seen, PD-1) | Medium | Shoppers who press search by mistake see an empty shop | S14 |
+| Spaces around the search word give no results | Medium (seen in the API, PD-2) | Medium | Text pasted with a space finds nothing | S17 |
 | Results load slowly | Medium | Medium | One API test run took 22 seconds this week | S11 |
 | Filters or sort reset without warning | Medium | Medium | Shoppers see results they didn't ask for | S9 |
 | No clear message when nothing matches | Medium | Medium | A blank page looks broken | S3, S10 |
@@ -87,29 +105,32 @@ Riskiest first.
 Every expected result comes from one of these sources, never from what the app does today:
 
 - **Brief:** the requirements R1 to R9 in Scope.
-- **Assumption:** A1 to A13 in Assumptions. Each one is replaced by the product owner's answer on 10 December.
+- **Product owner's answers:** given on 10 December, listed in Assumptions with that source.
+- **Assumption:** the points in Assumptions that the product owner didn't answer or hasn't decided.
 - **API documentation:** the published spec at <https://api.practicesoftwaretesting.com/api/documentation>.
 
 S14 to S16 cover assumptions that had no scenario of their own.
 
 | ID | Type | Scenario | Steps | Expected result | Source of the expected result | UI or API | Automate? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1 | Positive | Search finds matching products | 1. Take a word from a real product name, looked up from `/products`. 2. Search for it on the site. 3. Search for it with `/products/search?q=`. | Every product shown contains the word, and the UI list matches the API list | Brief (R1, R7), API documentation | UI and API | Later |
-| S2 | Positive | Search ignores case and matches part of a word | 1. Search the S1 word in upper case. 2. Search a shorter part of it. | The same products as S1 | Brief (R1), assumption A1 | API | Later |
-| S3 | Negative | Search with no match | 1. Search for a word no product contains, such as "zzzz". | A clear no-results message, not a blank page | Brief (R9), assumption A3 | UI | Thursday |
+| S1 | Positive | Search finds matching products | 1. Take a word from a real product name, looked up from `/products`. 2. Search for it on the site. 3. Search for it with `/products/search?q=`. | Every product with the word anywhere in its name is shown, and the UI list matches the API list | Brief (R1, R7), product owner's answers (A1), API documentation | UI and API | Later |
+| S2 | Positive | Search ignores case and matches part of a word | 1. Search the S1 word in upper case. 2. Search a shorter part of it. | The same products as S1 | Brief (R1), product owner's answers (A1) | API | Later |
+| S3 | Negative | Search with no match | 1. Search for a word no product contains, such as "zzzz". | A clear no-results message, not a blank page | Brief (R9), product owner's answers (A3) | UI | Thursday |
 | S4 | Positive | A parent category includes its sub-categories | 1. Look up a parent category and its sub-categories from `/categories/tree`. 2. Filter by the parent. 3. Filter by each sub-category. | The parent's results include every product from its sub-categories | Brief (R2), assumption A4 | API, then UI | After the product owner answers A4 |
-| S5 | Boundary | The price range includes its edges | 1. Take a real product's price from the API. 2. Set the range from that price to that price. | That product appears, and no product outside the range does | Brief (R3), assumption A6 | API | Thursday |
-| S6 | Positive | Sort by price covers every page | 1. Sort by price, low to high. 2. Read the first product. 3. Read the prices on every page. | The first product is the cheapest in the shop, and prices never go down across pages | Brief (R5, R7) | API | Thursday |
-| S7 | Positive | Search, then sort | 1. Search for a word with several matches. 2. Sort by price, high to low. | Only matching products, in price order | Brief (R6) | UI | Thursday |
-| S8 | Positive | Search, then filter by price | 1. Search for a word with several matches. 2. Set a price range that excludes some of them. | Only matching products, all inside the range | Brief (R6), assumption A6 | API | Thursday |
+| S5 | Boundary | The price range includes its edges | 1. Take a real product's price from the API. 2. Set the range from that price to that price. | That product appears, and no product outside the range does | Brief (R3), product owner's answers (A6) | API | Thursday |
+| S6 | Positive | Sort by price covers every page | 1. Sort by price, low to high. 2. Read the first product. 3. Read the prices on every page. | The first product is the cheapest in the shop, and prices never go down across pages | Brief (R5, R7), product owner's answers (A16) | API | Thursday |
+| S7 | Positive | Search, then sort | 1. Search for a word with several matches. 2. Sort by price, high to low. | Only matching products, in price order | Brief (R6), product owner's answers (A1, A16, A17) | UI | Done, 10 December. Marked `test.fail()` for DEF-001 |
+| S8 | Positive | Search, then filter by price | 1. Search for a word with several matches. 2. Set a price range that excludes some of them. | Only matching products, all inside the range | Brief (R6), product owner's answers (A6, A17) | API | Done, 10 December |
 | S9 | Positive | Sort survives a filter change | 1. Sort by price. 2. Change the price range. | The sort is still applied | Brief (R6), assumption A10 | UI | Later |
 | S10 | Negative | Minimum price above the maximum | 1. Set the minimum above the maximum. | A clear message, not a silent empty page | Brief (R3, R9), assumption A7 | UI | Manual |
-| S11 | Positive | Results appear quickly | 1. Time a search, a filter and a sort, from the shopper's action to results on screen. | Within 2 seconds | Brief (R8), assumption A11 | UI | Manual |
+| S11 | Positive | Results appear quickly | 1. Time a search, a filter and a sort, from the shopper's action to results on screen. | Within 2 seconds | Brief (R8), product owner's answers (A11) | UI | Manual |
 | S12 | Positive | The UI and API agree on prices and count | 1. Run the same search in the UI and the API. 2. Compare the products, prices and count. | They match exactly | Brief (R7), API documentation | UI and API | Later |
-| S13 | Negative | Special characters don't break search | 1. Search for "50%", a quote mark and an apostrophe. | Results or a no-results message, never an error page | Brief (R1, R9) | UI | Manual |
-| S14 | Negative | Empty search | 1. Leave the search box empty and search. | All products are shown, or the shopper is prompted to type something. Never an empty page | Brief (R9), assumption A2 | UI | Manual |
-| S15 | Boundary | A product just outside the price range is left out | 1. Take a real product's price from the API. 2. Set the minimum one cent above it. | That product does not appear | Brief (R3), assumption A6 | API | Thursday |
+| S13 | Negative | Special characters don't break search | 1. Search for "50%", a quote mark and an apostrophe. | The characters are searched as plain text: results or a no-results message, never an error page | Brief (R1, R9), product owner's answers (A15) | UI | Manual |
+| S14 | Negative | Empty search | 1. Leave the search box empty and search. | The full catalogue is shown | Brief (R9), product owner's answers (A2) | UI | Manual. Possible defect PD-1 |
+| S15 | Boundary | A product just outside the price range is left out | 1. Take a real product's price from the API. 2. Set the minimum one cent above it. | That product does not appear | Brief (R3), product owner's answers (A6) | API | Thursday |
 | S16 | Positive | More than one category | 1. Look up two category ids from `/categories/tree`. 2. Filter by both. | Products from both categories, and none from others | Brief (R2), assumption A5 | API | Later |
+| S17 | Positive | Spaces around the search word are ignored | 1. Search the S1 word with a space before and after it, in the UI and with `/products?q=`. 2. Sort the results. | The same products as S1, before and after sorting | Product owner's answers (A14) | UI and API | Later. Possible defect PD-2 |
+| S18 | Negative | A very long search | 1. Search for 300 characters. | Results or a no-results message, never an error page | Brief (R9), assumption A19 | UI | Manual |
 
 ## 6. Test data and environment
 
