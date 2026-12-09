@@ -1,0 +1,138 @@
+# Test plan: Toolshop release 2.4, product search, filter and sort
+
+This plan explains how I will test the new way shoppers find products on the Toolshop, so I can give the product owner a ship, hold or ship-with-known-risks recommendation on Friday.
+
+**Status:** draft, 9 December 2026. Assumptions are checked against the product owner's answers on 10 December.
+
+## 1. Scope
+
+I test the product owner's requirements, written here in my own words:
+
+| ID | Requirement |
+| --- | --- |
+| R1 | A shopper can type part or all of a product's name and get the products that match. |
+| R2 | A shopper can narrow the results to a category. |
+| R3 | A shopper can narrow the results to a price range. |
+| R4 | A shopper can sort the results by name. |
+| R5 | A shopper can sort the results by price. |
+| R6 | Search, filters and sort work together, and the results respect all of them at once. |
+| R7 | The results are accurate: every product shown matches, and none that match are missing. |
+| R8 | The results come back quickly. |
+| R9 | The results are easy to understand. |
+
+The features and behaviours I will test:
+
+| Area | Requirements | Why |
+| --- | --- | --- |
+| Search by name: part of a name, any case, no match, empty search, special characters | R1, R7, R9 | Shoppers who can't find a product can't buy it |
+| Category filter, including parent categories and more than one category | R2, R7 | Already seen: a parent category leaves out its sub-categories' products |
+| Price range filter, including the exact edges and a minimum above the maximum | R3, R7, R9 | Wrong edges hide affordable products or show ones the shopper can't afford |
+| Sort by name and by price, in both directions, across all pages | R4, R5 | The first product a shopper sees must really be the cheapest or first A to Z |
+| Search, filters and sort together | R6 | `/products/search` ignores sort and price range, so combinations are the riskiest area |
+| The UI against the API: the same products, prices and counts | R7 | The API is the source of truth for what the shop really holds |
+| How long results take to appear | R8 | Slow results lose shoppers, and the live site has been slow this week |
+| Messages: no results, result count, active filters | R9 | A blank page looks broken |
+
+## 2. Exclusions
+
+| Not tested | Why |
+| --- | --- |
+| Bookmarking or sharing a search (the address doesn't change after a search) | The brief asks for the right results on screen, not for a search that can be saved or sent. The address never changes after a search, so sharing isn't part of this release and there is nothing to test. A shopper who can't share a search can still search again, so the impact is low. Logged as an observation for the product owner |
+| Sorting by CO₂ rating | Not in the product owner's requirements |
+| Brand and rental filters | Not in the brief |
+| Load testing, meaning many shoppers at once | I can't load-test a shared live site responsibly. I only time single searches |
+| Browsers other than Chromium, and mobile layouts | Not enough time in three days. Named as a risk in the recommendation |
+| A full accessibility audit | A separate kind of testing with its own tools. Anything obvious is noted |
+| Security testing beyond special characters | Not in the brief, and not appropriate against a shared live site |
+
+## 3. Assumptions
+
+Until the product owner answers, I test against these:
+
+| ID | Unclear point | My assumption |
+| --- | --- | --- |
+| A1 | How search matches | Search matches part of a name and ignores case |
+| A2 | What an empty search does | It shows all products or prompts the shopper. Showing nothing is a defect |
+| A3 | What a no-match search shows | A clear no-results message |
+| A4 | Whether a parent category includes its sub-categories | It does |
+| A5 | Whether more than one category can be picked | It can |
+| A6 | Whether the price range includes its edges | Both the minimum and the maximum are included |
+| A7 | What happens when the minimum is above the maximum | A message appears, not a silent empty page |
+| A8 | Whether prices include tax | Prices are filtered exactly as displayed |
+| A9 | The order of products with the same price | Any order is acceptable |
+| A10 | Whether sort and filters survive a change | They stay in place when another filter or the search changes |
+| A11 | What "quick" means | Results appear within 2 seconds of the shopper's action |
+| A12 | What "easy to understand" means | A result count, visible active filters and a clear no-results message |
+| A13 | Whether the live site matches the release | It does. My recommendation depends on this |
+
+## 4. Risks
+
+Riskiest first.
+
+| Risk | Likelihood | Impact | Why | A test idea |
+| --- | --- | --- | --- | --- |
+| Search combined with a price filter or sort returns the wrong products | Medium | High | `/products/search` ignores `sort` and `between`. If any screen uses it, shoppers see products outside their budget or in the wrong order | S7, S8 |
+| A parent category leaves out its sub-categories' products | High | Medium | Seen in the API: Hand Tools returns 1 product while its sub-category Pliers alone has 5 | S4 |
+| The price filter wrongly includes or excludes products at the exact edges | Medium | High | Shoppers miss products they can afford, or see ones they can't | S5 |
+| Sort only sorts the page on screen | Low | High | The cheapest product could be on page 3 and never seen | S6 |
+| Search misses products that match | Low | High | A product that can't be found can't be bought | S1, S2 |
+| Results load slowly | Medium | Medium | One API test run took 22 seconds this week | S11 |
+| Filters or sort reset without warning | Medium | Medium | Shoppers see results they didn't ask for | S9 |
+| No clear message when nothing matches | Medium | Medium | A blank page looks broken | S3, S10 |
+| The UI shows a different price or count from the API | Low | High | Shoppers would pay a different price from the one shown | S12 |
+| Special characters in a search break the page | Low | Medium | A typo could show an error page | S13 |
+
+## 5. Scenarios
+
+Every expected result comes from one of these sources, never from what the app does today:
+
+- **Brief:** the requirements R1 to R9 in Scope.
+- **Assumption:** A1 to A13 in Assumptions. Each one is replaced by the product owner's answer on 10 December.
+- **API documentation:** the published spec at <https://api.practicesoftwaretesting.com/api/documentation>.
+
+S14 to S16 cover assumptions that had no scenario of their own.
+
+| ID | Type | Scenario | Steps | Expected result | Source of the expected result | UI or API | Automate? |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S1 | Positive | Search finds matching products | 1. Take a word from a real product name, looked up from `/products`. 2. Search for it on the site. 3. Search for it with `/products/search?q=`. | Every product shown contains the word, and the UI list matches the API list | Brief (R1, R7), API documentation | UI and API | Later |
+| S2 | Positive | Search ignores case and matches part of a word | 1. Search the S1 word in upper case. 2. Search a shorter part of it. | The same products as S1 | Brief (R1), assumption A1 | API | Later |
+| S3 | Negative | Search with no match | 1. Search for a word no product contains, such as "zzzz". | A clear no-results message, not a blank page | Brief (R9), assumption A3 | UI | Thursday |
+| S4 | Positive | A parent category includes its sub-categories | 1. Look up a parent category and its sub-categories from `/categories/tree`. 2. Filter by the parent. 3. Filter by each sub-category. | The parent's results include every product from its sub-categories | Brief (R2), assumption A4 | API, then UI | After the product owner answers A4 |
+| S5 | Boundary | The price range includes its edges | 1. Take a real product's price from the API. 2. Set the range from that price to that price. | That product appears, and no product outside the range does | Brief (R3), assumption A6 | API | Thursday |
+| S6 | Positive | Sort by price covers every page | 1. Sort by price, low to high. 2. Read the first product. 3. Read the prices on every page. | The first product is the cheapest in the shop, and prices never go down across pages | Brief (R5, R7) | API | Thursday |
+| S7 | Positive | Search, then sort | 1. Search for a word with several matches. 2. Sort by price, high to low. | Only matching products, in price order | Brief (R6) | UI | Thursday |
+| S8 | Positive | Search, then filter by price | 1. Search for a word with several matches. 2. Set a price range that excludes some of them. | Only matching products, all inside the range | Brief (R6), assumption A6 | API | Thursday |
+| S9 | Positive | Sort survives a filter change | 1. Sort by price. 2. Change the price range. | The sort is still applied | Brief (R6), assumption A10 | UI | Later |
+| S10 | Negative | Minimum price above the maximum | 1. Set the minimum above the maximum. | A clear message, not a silent empty page | Brief (R3, R9), assumption A7 | UI | Manual |
+| S11 | Positive | Results appear quickly | 1. Time a search, a filter and a sort, from the shopper's action to results on screen. | Within 2 seconds | Brief (R8), assumption A11 | UI | Manual |
+| S12 | Positive | The UI and API agree on prices and count | 1. Run the same search in the UI and the API. 2. Compare the products, prices and count. | They match exactly | Brief (R7), API documentation | UI and API | Later |
+| S13 | Negative | Special characters don't break search | 1. Search for "50%", a quote mark and an apostrophe. | Results or a no-results message, never an error page | Brief (R1, R9) | UI | Manual |
+| S14 | Negative | Empty search | 1. Leave the search box empty and search. | All products are shown, or the shopper is prompted to type something. Never an empty page | Brief (R9), assumption A2 | UI | Manual |
+| S15 | Boundary | A product just outside the price range is left out | 1. Take a real product's price from the API. 2. Set the minimum one cent above it. | That product does not appear | Brief (R3), assumption A6 | API | Thursday |
+| S16 | Positive | More than one category | 1. Look up two category ids from `/categories/tree`. 2. Filter by both. | Products from both categories, and none from others | Brief (R2), assumption A5 | API | Later |
+
+## 6. Test data and environment
+
+**Where I test:**
+
+- The live site, https://practicesoftwaretesting.com, and its API, https://api.practicesoftwaretesting.com. The live site stands in for release 2.4.
+- Chromium only, locally and in GitHub Actions on every push and pull request.
+
+**The data I need:**
+
+- Search words taken from real product names.
+- Category and sub-category ids, from `/categories/tree`.
+- Real product prices, for the price edges.
+- The cheapest product in the shop, from `/products?sort=price,asc`.
+
+**How I handle the data:** the catalogue changes during the week. On different days I saw 50, 55 and 58 products, and the category ids changed overnight. So no test hard-codes a product count, a product id or a category id. Every test looks up its data from the API when it runs, and UI tests wait with Playwright's retrying assertions, never with fixed sleeps.
+
+## 7. Release criteria
+
+My recommendation depends on the live site matching release 2.4 (A13). If I can't confirm that, my recommendation will be conditional on it.
+
+| Recommendation | When |
+| --- | --- |
+| **Ship** | Every high-impact scenario passes (S1, S5, S6, S7, S8, S12, S15), no defect is open that shows shoppers wrong products or wrong prices, and the assumptions are confirmed by the product owner. |
+| **Ship with known risks** | Every high-impact scenario passes, but medium-impact defects remain open, such as a missing no-results message, slow results now and then, or a parent category that leaves out sub-categories. Each one is logged with its impact and a workaround, and the product owner accepts them. |
+| **Hold** | Any defect that shows shoppers wrong results: products outside the price range, a wrong sort order, matching products missing from a search, or a UI price that differs from the API. Also hold if search, filter or sort doesn't work at all. |
