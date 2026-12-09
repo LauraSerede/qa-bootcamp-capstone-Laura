@@ -11,7 +11,7 @@ This plan explains how I will test the new way shoppers find products on the Too
 - 3 answers said "not decided": products with the same price, mobile and accessibility, and a maximum search length. I kept or added an assumption for each (A9, A18, A19).
 - A2 is stricter: an empty search must show the full catalogue, so prompting the shopper no longer passes S14.
 - New scenarios: S17 (spaces around the search word) and S18 (a very long search).
-- Risks: "search misses products that match" moved to the top, because I confirmed it (DEF-001 in `docs/defects.md`). I added two risks from possible defects: an empty search and spaces around the word.
+- Risks: "search misses products that match" moved to the top, because I confirmed it (DEF-001 in `docs/defects.md`). I added two risks, an empty search and spaces around the word, which I later confirmed as DEF-003 and DEF-002.
 - 6 of my unclear points were not answered (A4, A5, A7, A8, A10, A13), so they stay as assumptions. The biggest is A4, parent categories.
 
 ## 1. Scope
@@ -92,8 +92,8 @@ Riskiest first. Updated on 10 December: the first row moved up from fifth after 
 | A parent category leaves out its sub-categories' products | High | Medium | Seen in the API: Hand Tools returns 1 product while its sub-category Pliers alone has 5 | S4 |
 | The price filter wrongly includes or excludes products at the exact edges | Medium | High | Shoppers miss products they can afford, or see ones they can't | S5 |
 | Sort only sorts the page on screen | Low | High | The cheapest product could be on page 3 and never seen | S6 |
-| An empty search shows nothing instead of the full catalogue | Medium (seen, PD-1) | Medium | Shoppers who press search by mistake see an empty shop | S14 |
-| Spaces around the search word give no results | Medium (seen in the API, PD-2) | Medium | Text pasted with a space finds nothing | S17 |
+| An empty search after a search keeps the old results instead of the full catalogue | High (confirmed, DEF-003) | Medium | Shoppers can't get back to the full shop by clearing the search | S14 |
+| Spaces around the search word give no results after sorting | High (confirmed, DEF-002) | Medium | Text pasted with a space shows an empty shop once the shopper sorts | S17 |
 | Results load slowly | Medium | Medium | One API test run took 22 seconds this week | S11 |
 | Filters or sort reset without warning | Medium | Medium | Shoppers see results they didn't ask for | S9 |
 | No clear message when nothing matches | Medium | Medium | A blank page looks broken | S3, S10 |
@@ -115,10 +115,10 @@ S14 to S16 cover assumptions that had no scenario of their own.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S1 | Positive | Search finds matching products | 1. Take a word from a real product name, looked up from `/products`. 2. Search for it on the site. 3. Search for it with `/products/search?q=`. | Every product with the word anywhere in its name is shown, and the UI list matches the API list | Brief (R1, R7), product owner's answers (A1), API documentation | UI and API | Later |
 | S2 | Positive | Search ignores case and matches part of a word | 1. Search the S1 word in upper case. 2. Search a shorter part of it. | The same products as S1 | Brief (R1), product owner's answers (A1) | API | Later |
-| S3 | Negative | Search with no match | 1. Search for a word no product contains, such as "zzzz". | A clear no-results message, not a blank page | Brief (R9), product owner's answers (A3) | UI | Thursday |
+| S3 | Negative | Search with no match | 1. Search for a word no product contains, such as "zzzz". | A clear no-results message, not a blank page | Brief (R9), product owner's answers (A3) | UI | Done, 10 December. Passes |
 | S4 | Positive | A parent category includes its sub-categories | 1. Look up a parent category and its sub-categories from `/categories/tree`. 2. Filter by the parent. 3. Filter by each sub-category. | The parent's results include every product from its sub-categories | Brief (R2), assumption A4 | API, then UI | After the product owner answers A4 |
-| S5 | Boundary | The price range includes its edges | 1. Take a real product's price from the API. 2. Set the range from that price to that price. | That product appears, and no product outside the range does | Brief (R3), product owner's answers (A6) | API | Thursday |
-| S6 | Positive | Sort by price covers every page | 1. Sort by price, low to high. 2. Read the first product. 3. Read the prices on every page. | The first product is the cheapest in the shop, and prices never go down across pages | Brief (R5, R7), product owner's answers (A16) | API | Thursday |
+| S5 | Boundary | The price range includes its edges | 1. Take a real product's price from the API. 2. Set the range from that price to that price. | That product appears, and no product outside the range does | Brief (R3), product owner's answers (A6) | API | Done, 10 December. Passes |
+| S6 | Positive | Sort by price covers every page | 1. Sort by price, low to high. 2. Read the first product. 3. Read the prices on every page. | The first product is the cheapest in the shop, and prices never go down across pages | Brief (R5, R7), product owner's answers (A16) | API | Done, 10 December. Passes |
 | S7 | Positive | Search, then sort | 1. Search for a word with several matches. 2. Sort by price, high to low. | Only matching products, in price order | Brief (R6), product owner's answers (A1, A16, A17) | UI | Done, 10 December. Marked `test.fail()` for DEF-001 |
 | S8 | Positive | Search, then filter by price | 1. Search for a word with several matches. 2. Set a price range that excludes some of them. | Only matching products, all inside the range | Brief (R6), product owner's answers (A6, A17) | API | Done, 10 December |
 | S9 | Positive | Sort survives a filter change | 1. Sort by price. 2. Change the price range. | The sort is still applied | Brief (R6), assumption A10 | UI | Later |
@@ -126,10 +126,10 @@ S14 to S16 cover assumptions that had no scenario of their own.
 | S11 | Positive | Results appear quickly | 1. Time a search, a filter and a sort, from the shopper's action to results on screen. | Within 2 seconds | Brief (R8), product owner's answers (A11) | UI | Manual |
 | S12 | Positive | The UI and API agree on prices and count | 1. Run the same search in the UI and the API. 2. Compare the products, prices and count. | They match exactly | Brief (R7), API documentation | UI and API | Later |
 | S13 | Negative | Special characters don't break search | 1. Search for "50%", a quote mark and an apostrophe. | The characters are searched as plain text: results or a no-results message, never an error page | Brief (R1, R9), product owner's answers (A15) | UI | Manual |
-| S14 | Negative | Empty search | 1. Leave the search box empty and search. | The full catalogue is shown | Brief (R9), product owner's answers (A2) | UI | Manual. Possible defect PD-1 |
-| S15 | Boundary | A product just outside the price range is left out | 1. Take a real product's price from the API. 2. Set the minimum one cent above it. | That product does not appear | Brief (R3), product owner's answers (A6) | API | Thursday |
+| S14 | Negative | Empty search | 1. Leave the search box empty and search. | The full catalogue is shown | Brief (R9), product owner's answers (A2) | UI | Manual, 10 December. **Fail:** on a fresh page an empty search keeps the full catalogue, but after a search it keeps the old results. DEF-003, evidence `docs/evidence/def-003-empty-search-after-search.png` |
+| S15 | Boundary | A product just outside the price range is left out | 1. Take a real product's price from the API. 2. Set the minimum one cent above it. | That product does not appear | Brief (R3), product owner's answers (A6) | API | Done, 10 December. Passes |
 | S16 | Positive | More than one category | 1. Look up two category ids from `/categories/tree`. 2. Filter by both. | Products from both categories, and none from others | Brief (R2), assumption A5 | API | Later |
-| S17 | Positive | Spaces around the search word are ignored | 1. Search the S1 word with a space before and after it, in the UI and with `/products?q=`. 2. Sort the results. | The same products as S1, before and after sorting | Product owner's answers (A14) | UI and API | Later. Possible defect PD-2 |
+| S17 | Positive | Spaces around the search word are ignored | 1. Search the S1 word with a space before and after it, in the UI and with `/products?q=`. 2. Sort the results. | The same products as S1, before and after sorting | Product owner's answers (A14) | UI and API | Manual, 10 December. **Fail:** " pliers " finds 4, then sorting shows 0. DEF-002, evidence `docs/evidence/def-002-spaces-then-sort.png` |
 | S18 | Negative | A very long search | 1. Search for 300 characters. | Results or a no-results message, never an error page | Brief (R9), assumption A19 | UI | Manual |
 
 ## 6. Test data and environment
