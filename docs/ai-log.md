@@ -22,5 +22,5 @@ I used an AI coding assistant (Claude Code, in VS Code) during the capstone. Thi
 
 ## What I learned about using AI
 
-- AI is fast at writing tests and exploring, but it can be confidently wrong. The S7 exploration error showed me that.
+- AI is fast at exploring and reviewing, but its suggestions still need checking. In my plan review, I rejected two of them because they didn't fit the brief or the time I had.
 - I always ran its code myself, checked its claims against the real site or API, and made the decisions on what counts as a defect and what to recommend.
